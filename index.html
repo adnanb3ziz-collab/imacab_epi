@@ -19,15 +19,24 @@
       box-shadow: 0 20px 50px -12px rgba(15, 41, 74, 0.14), 0 4px 16px -4px rgba(15, 41, 74, 0.06);
     }
     @page { size: A4; margin: 10mm; }
+    .dash-epi-card {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
     @media print {
-      body { background: #ffffff !important; }
-      .no-print { display: none !important; }
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      header, nav, .no-print, #login-screen, #toast-container { display: none !important; }
+      #app-screen { display: block !important; padding: 0 !important; margin: 0 !important; }
+      #app-screen main { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      #app-screen main > div:not(#view-print) { display: none !important; }
+      #view-print { display: block !important; margin: 0 !important; padding: 0 !important; }
       .print-sheet {
         box-shadow: none !important;
         border: 2px solid #0F294A !important;
-        border-radius: 12px !important;
+        border-radius: 10px !important;
         margin: 0 !important;
-        padding: 18px 20px !important;
+        padding: 14px 18px !important;
         width: 100% !important;
         max-width: 100% !important;
       }
@@ -63,13 +72,6 @@
       animation: viewFadeUp 0.24s ease-out;
     }
   </style>
-  <link rel="manifest" href="./manifest.json" />
-  <meta name="theme-color" content="#0F294A" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-title" content="IMACAB EPI" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body class="min-h-screen antialiased">
 
@@ -494,6 +496,12 @@
               <button id="btn-det-add-entry" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition">
                 + Ajouter au Stock
               </button>
+              <button id="btn-det-edit-epi" type="button" class="px-3.5 py-1.5 rounded-xl bg-[#1565C0] hover:bg-blue-800 text-white text-xs font-bold shadow-xs transition">
+                Modifier
+              </button>
+              <button id="btn-det-delete-epi" type="button" class="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-[#C8102E] border border-red-200 text-xs font-bold transition">
+                Supprimer
+              </button>
               <button id="btn-epi-det-back" type="button" class="px-3.5 py-1.5 rounded-full border border-slate-300 bg-white hover:bg-slate-50 text-xs font-bold text-[#0F294A] transition">
                 ← Retour au Stock
               </button>
@@ -669,7 +677,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div class="flex items-center gap-2.5">
               <h2 id="hist-journal-title" class="text-lg font-bold text-[#0F294A]">Journal T_Suivi_EPI</h2>
-              <span id="hist-count-badge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1565C0] text-xs font-bold">0</span>
+              <span id="hist-count-badge" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1565C0] text-xs font-bold whitespace-nowrap">0 Bon (0 EPI)</span>
             </div>
             <div class="flex items-center gap-2">
               <button id="btn-reset-filters" type="button" class="px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition">
@@ -716,16 +724,21 @@
 
       <!-- VIEW D: Scr_BonImpression (A4 Printable) -->
       <div id="view-print" class="hidden space-y-4">
-        <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+        <div class="no-print flex flex-wrap items-center justify-between gap-2.5 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
           <button id="btn-back-dist" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold">
             ← Retour
           </button>
-          <button id="btn-do-print" type="button" class="px-5 py-2.5 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-sm font-bold shadow-sm">
-            Imprimer le Bon A4
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-download-bon-a4" type="button" class="px-4 py-2.5 rounded-xl border border-[#0F294A] text-[#0F294A] hover:bg-slate-50 text-xs sm:text-sm font-bold shadow-xs">
+              Télécharger Bon A4
+            </button>
+            <button id="btn-do-print" type="button" class="px-5 py-2.5 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-xs sm:text-sm font-bold shadow-sm">
+              Imprimer le Bon A4
+            </button>
+          </div>
         </div>
 
-        <div id="print-sheet" class="print-sheet bg-white max-w-4xl mx-auto p-8 rounded-2xl border-2 border-[#0F294A] shadow-md text-slate-900">
+        <div id="print-sheet" class="print-sheet bg-white max-w-4xl mx-auto p-4 sm:p-8 rounded-2xl border-2 border-[#0F294A] shadow-md text-slate-900 overflow-hidden">
           <!-- Dynamic A4 Content -->
         </div>
       </div>
@@ -778,7 +791,7 @@
           let migrated = false;
           cChefs.forEach(cc => {
             if (!cc || !cc.ID_Chef) return;
-            if (cc.ID_Chef.toUpperCase() === "Adnanb1") {
+            if (cc.ID_Chef.toUpperCase() === "ADNANB1") {
               cc.ID_Chef = "Adnanb1";
               cc.Code_PIN = "5621";
               migrated = true;
@@ -797,7 +810,7 @@
       } catch(e) {}
     })();
 
-    // Load custom EPIs & rules created by SST Admin
+    // Load custom, edited & deleted EPIs & rules managed by SST Admin
     (function hydrateCustomEpisAndRules() {
       try {
         const cEpis = JSON.parse(localStorage.getItem("imacab_epi_custom_epis_v1") || "[]");
@@ -810,6 +823,42 @@
         const cRules = JSON.parse(localStorage.getItem("imacab_epi_custom_rules_v1") || "[]");
         if (Array.isArray(cRules)) {
           cRules.forEach(cr => { if (cr && cr.ID_EPI && cr.ID_Filiere) SEED_DATA.rules.push(cr); });
+        }
+      } catch(e) {}
+      try {
+        const deletedIds = new Set(JSON.parse(localStorage.getItem("imacab_epi_deleted_epis_v1") || "[]"));
+        if (deletedIds.size > 0) {
+          SEED_DATA.epis = SEED_DATA.epis.filter(e => !deletedIds.has(e.ID_EPI));
+          SEED_DATA.rules = SEED_DATA.rules.filter(r => !deletedIds.has(r.ID_EPI));
+        }
+      } catch(e) {}
+      try {
+        const editedRulesMap = JSON.parse(localStorage.getItem("imacab_epi_edited_rules_v1") || "{}");
+        if (editedRulesMap && typeof editedRulesMap === "object") {
+          Object.keys(editedRulesMap).forEach(idEpi => {
+            const newRules = editedRulesMap[idEpi];
+            if (Array.isArray(newRules)) {
+              SEED_DATA.rules = SEED_DATA.rules.filter(r => r.ID_EPI !== idEpi);
+              SEED_DATA.rules.push(...newRules);
+            }
+          });
+        }
+      } catch(e) {}
+      try {
+        const editedMap = JSON.parse(localStorage.getItem("imacab_epi_edited_epis_v1") || "{}");
+        if (editedMap && typeof editedMap === "object") {
+          SEED_DATA.epis.forEach(e => {
+            if (editedMap[e.ID_EPI]) {
+              if (editedMap[e.ID_EPI].Nom_EPI) e.Nom_EPI = editedMap[e.ID_EPI].Nom_EPI;
+              if (editedMap[e.ID_EPI].Regle_Filiere) e.Regle_Filiere = editedMap[e.ID_EPI].Regle_Filiere;
+              if (editedMap[e.ID_EPI].Motif_Obligatoire) e.Motif_Obligatoire = editedMap[e.ID_EPI].Motif_Obligatoire;
+            }
+          });
+          SEED_DATA.rules.forEach(r => {
+            if (editedMap[r.ID_EPI] && editedMap[r.ID_EPI].Nom_EPI) {
+              r.Nom_EPI = editedMap[r.ID_EPI].Nom_EPI;
+            }
+          });
         }
       } catch(e) {}
     })();
@@ -912,7 +961,7 @@
       document.getElementById("btn-login").textContent = t.loginBtn;
       document.getElementById("btn-forgot").textContent = t.forgot;
       document.getElementById("btn-support").textContent = t.support;
-      document.getElementById("lbl-demo").textContent = t.demo;
+      const _lblDemo = document.getElementById("lbl-demo"); if (_lblDemo) _lblDemo.textContent = t.demo;
       document.getElementById("btn-logout").textContent = t.logout;
       document.getElementById("hdr-op-info").textContent = t.opInfo;
       document.getElementById("hdr-epi-select").textContent = t.epiSelect;
@@ -957,6 +1006,7 @@
     }
 
     function openStockAdjustModal(defaultEpiId, editEntryId = null) {
+      if (!isSstAdmin()) return;
       const backdrop = document.getElementById("modal-backdrop");
       const card = document.getElementById("modal-card");
       if (!backdrop || !card) return;
@@ -1149,7 +1199,7 @@
         if (selectedDetailEpi === epi.ID_EPI) {
           renderEpiDetail();
           const lc = document.getElementById("epi-stocklog-card");
-          if (lc) setTimeout(() => lc.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60);
+          if (lc) setTimeout(() => lc.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 60);
         }
       });
 
@@ -1351,7 +1401,13 @@
 
     document.getElementById("btn-logout").addEventListener("click", () => {
       state.currentChef = null;
+      state.currentFiliere = null;
       state.basket = [];
+      state.activeTab = null;
+      state.tabHistory = [];
+      ["sst-home", "dist", "hist", "stock", "epi-detail", "print"].forEach(k => {
+        document.getElementById(`view-${k}`)?.classList.add("hidden");
+      });
       document.getElementById("app-shell").classList.add("hidden");
       document.getElementById("scr-login").classList.remove("hidden");
       document.getElementById("inp-pin").value = "";
@@ -1410,6 +1466,7 @@
         subEpi.textContent = "Mode Admin SST : tous les EPI disponibles sans restriction";
       }
       syncMachineSelectForFiliere(getActiveDistributionFiliere());
+      const hasMach = Boolean(state.currentFiliere && state.currentFiliere.Has_Machines === "Oui");
       const fltCrit = document.getElementById("flt-critere");
       if (fltCrit) {
         const opts = isSstUser
@@ -1439,12 +1496,19 @@
       updateSstBadge();
     }
 
+    function isSstAdmin() {
+      return Boolean(state.currentChef && (state.currentChef.ID_Filiere === "FIL-17" || state.currentChef.ID_Chef === "Adnanb1"));
+    }
+
     function switchTab(tab, skipHistory = false) {
+      const isSstUser = isSstAdmin();
+      if (!isSstUser && (tab === "sst-home" || tab === "stock" || tab === "epi-detail")) {
+        tab = "dist";
+      }
       if (!skipHistory && state.activeTab && state.activeTab !== tab) {
         state.tabHistory.push(state.activeTab);
       }
       state.activeTab = tab;
-      const isSstUser = (state.currentChef && (state.currentChef.ID_Filiere === "FIL-17" || state.currentChef.ID_Chef === "Adnanb1"));
       ["sst-home", "dist", "hist", "stock", "epi-detail", "print"].forEach(k => {
         const vEl = document.getElementById(`view-${k}`);
         if (vEl) vEl.classList.toggle("hidden", k !== tab);
@@ -1482,7 +1546,7 @@
       switchTab("hist");
       setTimeout(() => {
         const banner = document.getElementById("sst-new-bons-banner");
-        if (banner && !banner.classList.contains("hidden")) banner.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (banner && !banner.classList.contains("hidden")) banner.scrollIntoView?.({ behavior: "smooth", block: "center" });
       }, 60);
     });
         document.getElementById("tab-hist").addEventListener("click", () => switchTab("hist"));
@@ -1844,66 +1908,102 @@
       renderBasket();
     });
 
+    function _getEpiWebhookUrl() {
+      try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim(); } catch(e) { return ""; }
+    }
+    async function _safePushEpi(eventType, payload) {
+      const url = _getEpiWebhookUrl();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          keepalive: true,
+          body: JSON.stringify({ event: eventType, timestamp: new Date().toISOString(), ...payload })
+        });
+      } catch(e) {
+        console.warn("Power Automate sync skipped/offline:", e);
+      }
+    }
+
+    let _submittingBonLock = false;
     document.getElementById("btn-submit-bon").addEventListener("click", () => {
+      if (_submittingBonLock) return;
       if (!state.basket.length) {
         showToast("Ajoutez au moins un EPI avant d'enregistrer.", "warn");
         return;
       }
-      const bonNum = `EPI-2026-${state.nextBonNum++}`;
-      const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
-      const shift = document.getElementById("sel-shift").value;
-      const anyBlocked = state.basket.some(b => b.needs_sst);
+      _submittingBonLock = true;
+      const submitBtn = document.getElementById("btn-submit-bon");
+      if (submitBtn) submitBtn.disabled = true;
 
-      state.basket.forEach((b, i) => {
-        const lineId = `${bonNum}-${String(i + 1).padStart(2, "0")}`;
-        const isBlocked = b.needs_sst;
-        if (!isBlocked) {
-          const st = state.stock.find(s => s.ID_EPI === b.id_epi);
-          if (st && st.Stock_Actuel > 0) st.Stock_Actuel -= 1;
-        }
-        state.suivi.unshift({
-          ID_Ligne: lineId,
-          Num_Bon: bonNum,
-          Date_Heure: nowStr,
-          Shift: shift,
-          ID_Chef: state.currentChef.ID_Chef,
-          Nom_Chef: state.currentChef.Nom_Chef,
-          ID_Filiere: (getActiveDistributionFiliere() || state.currentFiliere).ID_Filiere,
-          Nom_Filiere: (getActiveDistributionFiliere() || state.currentFiliere).Nom_Filiere,
-          Matricule_Saisi: b.matricule,
-          Nom_Operateur_Saisi: b.nom_op,
-          Machine: b.machine,
-          ID_EPI: b.id_epi,
-          Type_EPI: b.nom_epi,
-          Qte: 1,
-          Motif: b.motif,
-          Detail_Motif: b.detail_motif,
-          Statut_Validation: isBlocked ? "En attente SST" : "Approuvé Auto",
-          Valide_Par_SST: isBlocked ? "" : "Système",
-          Impression_Autorisee: isBlocked ? "Non" : "Oui",
-          Statut_Bon: isBlocked ? "Bloqué (Attente SST)" : "Prêt à imprimer",
-          SST_Vu: false
+      try {
+        const bonNum = `EPI-2026-${state.nextBonNum++}`;
+        const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
+        const shift = document.getElementById("sel-shift").value;
+        const anyBlocked = state.basket.some(b => b.needs_sst);
+        const basketSnapshot = state.basket.slice();
+
+        // Clear basket immediately to prevent duplicate submissions
+        state.basket = [];
+
+        basketSnapshot.forEach((b, i) => {
+          const lineId = `${bonNum}-${String(i + 1).padStart(2, "0")}`;
+          const isBlocked = b.needs_sst;
+          if (!isBlocked) {
+            const st = state.stock.find(s => s.ID_EPI === b.id_epi);
+            if (st && st.Stock_Actuel > 0) st.Stock_Actuel -= 1;
+          }
+          state.suivi.unshift({
+            ID_Ligne: lineId,
+            Num_Bon: bonNum,
+            Date_Heure: nowStr,
+            Shift: shift,
+            ID_Chef: state.currentChef.ID_Chef,
+            Nom_Chef: state.currentChef.Nom_Chef,
+            ID_Filiere: (getActiveDistributionFiliere() || state.currentFiliere).ID_Filiere,
+            Nom_Filiere: (getActiveDistributionFiliere() || state.currentFiliere).Nom_Filiere,
+            Matricule_Saisi: b.matricule,
+            Nom_Operateur_Saisi: b.nom_op,
+            Machine: b.machine,
+            ID_EPI: b.id_epi,
+            Type_EPI: b.nom_epi,
+            Qte: 1,
+            Motif: b.motif,
+            Detail_Motif: b.detail_motif,
+            Statut_Validation: isBlocked ? "En attente SST" : "Approuvé Auto",
+            Valide_Par_SST: isBlocked ? "" : "Système",
+            Impression_Autorisee: isBlocked ? "Non" : "Oui",
+            Statut_Bon: isBlocked ? "Bloqué (Attente SST)" : "Prêt à imprimer",
+            SST_Vu: false
+          });
         });
-      });
 
-      const pushedRows = state.suivi.slice(0, state.basket.length);
-      if (pushedRows.length) pushToPowerAutomate("suivi_epi", { num_bon: bonNum, rows: pushedRows });
-      state.basket = [];
-      const chkStReset = document.getElementById("chk-sous-traitant");
-      if (chkStReset && chkStReset.checked) { chkStReset.checked = false; chkStReset.dispatchEvent(new Event("change")); }
-      document.getElementById("inp-matricule").value = "";
-      document.getElementById("inp-nom-op").value = "";
-      document.getElementById("inp-search-epi").value = "";
-      renderEpiGrid();
-      renderBasket();
-      updateSstBadge();
+        saveSuiviStorage();
+        const pushedRows = state.suivi.slice(0, basketSnapshot.length);
+        if (pushedRows.length) _safePushEpi("suivi_epi", { num_bon: bonNum, rows: pushedRows });
 
-      if (anyBlocked) {
-        showToast(`Bon ${bonNum} enregistré mais BLOQUÉ en attente d'approbation Service SST.`, "warn");
-        switchTab("hist");
-      } else {
-        showToast(`Bon ${bonNum} validé et déstocké !`, "success");
-        openPrintBon(bonNum);
+        const chkStReset = document.getElementById("chk-sous-traitant");
+        if (chkStReset && chkStReset.checked) { chkStReset.checked = false; chkStReset.dispatchEvent(new Event("change")); }
+        const mInp = document.getElementById("inp-matricule"); if (mInp) mInp.value = "";
+        const nInp = document.getElementById("inp-nom-op"); if (nInp) nInp.value = "";
+        const sInp = document.getElementById("inp-search-epi"); if (sInp) sInp.value = "";
+        renderEpiGrid();
+        renderBasket();
+        updateSstBadge();
+
+        if (anyBlocked) {
+          showToast(`Bon ${bonNum} enregistré mais BLOQUÉ en attente d'approbation Service SST.`, "warn");
+          switchTab("hist");
+        } else {
+          showToast(`Bon ${bonNum} validé et déstocké !`, "success");
+          openPrintBon(bonNum);
+        }
+      } finally {
+        setTimeout(() => {
+          _submittingBonLock = false;
+          if (submitBtn) submitBtn.disabled = false;
+        }, 400);
       }
     });
 
@@ -1921,7 +2021,7 @@
       setTimeout(() => {
         const banner = document.getElementById("sst-new-bons-banner");
         if (banner && !banner.classList.contains("hidden")) {
-          banner.scrollIntoView({ behavior: "smooth", block: "center" });
+          banner.scrollIntoView?.({ behavior: "smooth", block: "center" });
         }
       }, 60);
     });
@@ -2167,7 +2267,10 @@
       const thMotif = document.getElementById("th-motif");
       if (thMotif) thMotif.classList.toggle("hidden", !hasAnyMotif);
       const cntBadge = document.getElementById("hist-count-badge");
-      if (cntBadge) cntBadge.textContent = `${visibleRows.length}`;
+      const distinctBons = new Set(visibleRows.map(r => r.Num_Bon)).size;
+      if (cntBadge) {
+        cntBadge.textContent = `${distinctBons} ${distinctBons > 1 ? 'Bons' : 'Bon'} (${visibleRows.length} EPI)`;
+      }
       tb.innerHTML = visibleRows.map((r, idx) => {
         const nextRow = visibleRows[idx + 1];
         const isBonEnd = nextRow && nextRow.Num_Bon !== r.Num_Bon;
@@ -2314,6 +2417,7 @@
     }
 
     function openChefsManagerModal(editChefId = null, resolveReqId = null) {
+      if (!isSstAdmin()) return;
       const filiereOpts = SEED_DATA.filieres.map(f => `<option value="${f.ID_Filiere}">${f.Nom_Filiere} (${f.Magasin_Usine})</option>`).join("");
       const nextChefNum = SEED_DATA.chefs.reduce((mx, c) => {
         const m = String(c.ID_Chef || "").match(/CH-(\d+)/i);
@@ -2584,11 +2688,84 @@
       }).join("") || '<div class="col-span-full text-center py-6 text-xs text-slate-400">Aucun EPI trouvé pour ce filtre.</div>';
 
       sg.querySelectorAll(".dash-epi-card").forEach(btn => {
-        btn.addEventListener("click", () => openEpiDetail(btn.dataset.dashEpi));
+        const idEpi = btn.dataset.dashEpi;
+        let pressTimer = null;
+        let longPressed = false;
+        let startX = 0;
+        let startY = 0;
+        let usedTouch = false;
+
+        const cancelPress = () => {
+          if (pressTimer) {
+            clearTimeout(pressTimer);
+            pressTimer = null;
+          }
+        };
+
+        const startPress = (x, y) => {
+          cancelPress();
+          longPressed = false;
+          startX = x;
+          startY = y;
+          pressTimer = setTimeout(() => {
+            longPressed = true;
+            pressTimer = null;
+            try { if (navigator.vibrate) navigator.vibrate(25); } catch(e) {}
+            openEpiLongPressMenu(idEpi);
+          }, 550);
+        };
+
+        btn.addEventListener("touchstart", ev => {
+          usedTouch = true;
+          const t = ev.touches && ev.touches[0];
+          startPress(t ? t.clientX : 0, t ? t.clientY : 0);
+        }, { passive: true });
+
+        btn.addEventListener("touchmove", ev => {
+          if (!pressTimer) return;
+          const t = ev.touches && ev.touches[0];
+          if (t && (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10)) {
+            cancelPress();
+          }
+        }, { passive: true });
+
+        btn.addEventListener("touchend", cancelPress);
+        btn.addEventListener("touchcancel", cancelPress);
+
+        btn.addEventListener("mousedown", ev => {
+          if (usedTouch || ev.button !== 0) { usedTouch = false; return; }
+          startPress(ev.clientX, ev.clientY);
+        });
+        btn.addEventListener("mousemove", ev => {
+          if (!pressTimer) return;
+          if (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10) {
+            cancelPress();
+          }
+        });
+        btn.addEventListener("mouseup", cancelPress);
+        btn.addEventListener("mouseleave", cancelPress);
+
+        btn.addEventListener("contextmenu", ev => {
+          ev.preventDefault();
+          cancelPress();
+          longPressed = false;
+          openEpiLongPressMenu(idEpi);
+        });
+
+        btn.addEventListener("click", ev => {
+          if (longPressed) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            longPressed = false;
+            return;
+          }
+          openEpiDetail(idEpi);
+        });
       });
 
       updateEpiCountBadges();
       renderGlobalStockLog();
+    }
 
     function resizeImageToBase64(file, maxSize = 180) {
       return new Promise((resolve, reject) => {
@@ -2616,7 +2793,336 @@
       });
     }
 
+    function escapeHtmlAttr(str) {
+      return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function openEpiLongPressMenu(idEpi) {
+      if (!isSstAdmin()) return;
+      const epi = state.stock.find(s => s.ID_EPI === idEpi) || SEED_DATA.epis.find(e => e.ID_EPI === idEpi);
+      if (!epi) return;
+      const backdrop = document.getElementById("modal-backdrop");
+      const card = document.getElementById("modal-card");
+      if (!backdrop || !card) return;
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3 min-w-0">
+              ${getEpiIcon(epi.ID_EPI)}
+              <div class="min-w-0">
+                <h3 class="text-sm font-extrabold text-[#0F294A] truncate">${escapeHtmlAttr(epi.Nom_EPI)}</h3>
+                <p class="text-[11px] font-semibold text-slate-500">${escapeHtmlAttr(epi.Categorie || "")}</p>
+              </div>
+            </div>
+            <button type="button" id="btn-close-epi-lp" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <button type="button" id="btn-lp-edit-epi" class="w-full py-2.5 px-4 rounded-xl bg-[#1565C0] hover:bg-blue-800 text-white text-xs font-bold shadow-xs transition">
+              Modifier (Nom &amp; Photo)
+            </button>
+            <button type="button" id="btn-lp-delete-epi" class="w-full py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-[#C8102E] border border-red-200 text-xs font-bold transition">
+              Supprimer cet EPI
+            </button>
+            <button type="button" id="btn-lp-cancel-epi" class="w-full py-2 px-4 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50 transition">
+              Annuler
+            </button>
+          </div>
+        </div>
+      `;
+
+      backdrop.classList.remove("hidden");
+      document.getElementById("btn-close-epi-lp")?.addEventListener("click", closeModal);
+      document.getElementById("btn-lp-cancel-epi")?.addEventListener("click", closeModal);
+      document.getElementById("btn-lp-edit-epi")?.addEventListener("click", () => openEditEpiModal(idEpi));
+      document.getElementById("btn-lp-delete-epi")?.addEventListener("click", () => confirmDeleteEpi(idEpi));
+    }
+
+    function openEditEpiModal(idEpi) {
+      if (!isSstAdmin()) return;
+      const epi = state.stock.find(s => s.ID_EPI === idEpi) || SEED_DATA.epis.find(e => e.ID_EPI === idEpi);
+      if (!epi) return;
+      const backdrop = document.getElementById("modal-backdrop");
+      const card = document.getElementById("modal-card");
+      if (!backdrop || !card) return;
+      let uploadedPhoto = "";
+
+      const targetFilieres = SEED_DATA.filieres.filter(f => f.ID_Filiere !== "FIL-17");
+      const existingRules = SEED_DATA.rules.filter(r => r.ID_EPI === idEpi);
+      const allowedSet = new Set(existingRules.filter(r => r.Autorise === "Oui").map(r => r.ID_Filiere));
+      const allChecked = targetFilieres.length > 0 && targetFilieres.every(f => allowedSet.has(f.ID_Filiere));
+      const curValType = (epi.Motif_Obligatoire === "Obligatoire" || existingRules.some(r => r.ID_Filiere !== "FIL-17" && r.Autorise === "Oui" && r.Type_Validation === "Motif Obligatoire"))
+        ? "Motif Obligatoire"
+        : "Direct";
+
+      const currentPreview = EPI_PHOTOS[idEpi]
+        ? `<img src="${EPI_PHOTOS[idEpi]}" alt="Aperçu" class="w-full h-full object-contain" />`
+        : getEpiIcon(idEpi);
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-[#0F294A]">Modifier l'EPI</h3>
+            <button type="button" id="btn-close-edit-epi" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+          </div>
+
+          <div class="flex items-center gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-200">
+            <div id="edit-epi-preview" class="w-16 h-16 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0">
+              ${currentPreview}
+            </div>
+            <div class="flex-1 min-w-0 space-y-1">
+              <label class="block text-xs font-bold text-[#0F294A]">Changer la photo (optionnel)</label>
+              <input id="edit-epi-photo" type="file" accept="image/*" class="block w-full text-[11px] text-slate-600 file:mr-2 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-[#1565C0] hover:file:bg-blue-100 cursor-pointer" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Nom de l'EPI *</label>
+            <input id="edit-epi-name" type="text" value="${escapeHtmlAttr(epi.Nom_EPI)}" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-xs font-bold text-slate-600">Mode de validation</label>
+            <select id="edit-epi-val" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold bg-white">
+              <option value="Direct" ${curValType === "Direct" ? "selected" : ""}>Direct (Attribution libre par Chef d'équipe)</option>
+              <option value="Motif Obligatoire" ${curValType === "Motif Obligatoire" ? "selected" : ""}>Conditionnel (Motif obligatoire)</option>
+            </select>
+          </div>
+
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-bold text-slate-600">Filières autorisées à voir &amp; demander cet EPI</label>
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1565C0] cursor-pointer">
+                <input id="edit-epi-all-fil" type="checkbox" ${allChecked ? "checked" : ""} class="rounded border-slate-300 text-[#1565C0]" />
+                Toutes les filières
+              </label>
+            </div>
+            <div id="edit-epi-fil-box" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+              ${targetFilieres.map(f => `
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
+                  <input type="checkbox" value="${f.ID_Filiere}" ${allowedSet.has(f.ID_Filiere) ? "checked" : ""} class="edit-epi-fil-chk rounded border-slate-300" />
+                  <span class="truncate">${escapeHtmlAttr(f.Nom_Filiere)}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+
+          <p class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            Le stock et les mouvements sont calculés automatiquement et restent inchangés.
+          </p>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="btn-cancel-edit-epi" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50">Annuler</button>
+            <button type="button" id="btn-save-edit-epi" class="px-5 py-2 rounded-xl bg-[#0F294A] hover:bg-blue-900 text-white text-xs font-bold shadow-xs">Enregistrer</button>
+          </div>
+        </div>
+      `;
+
+      backdrop.classList.remove("hidden");
+      document.getElementById("btn-close-edit-epi")?.addEventListener("click", closeModal);
+      document.getElementById("btn-cancel-edit-epi")?.addEventListener("click", closeModal);
+
+      const allChk = document.getElementById("edit-epi-all-fil");
+      const filChks = [...document.querySelectorAll(".edit-epi-fil-chk")];
+      allChk?.addEventListener("change", ev => {
+        filChks.forEach(c => { c.checked = ev.target.checked; });
+      });
+      filChks.forEach(c => {
+        c.addEventListener("change", () => {
+          if (allChk) allChk.checked = filChks.every(x => x.checked);
+        });
+      });
+
+      document.getElementById("edit-epi-photo")?.addEventListener("change", async ev => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try {
+          uploadedPhoto = await resizeImageToBase64(file, 180);
+          const prev = document.getElementById("edit-epi-preview");
+          if (prev) prev.innerHTML = `<img src="${uploadedPhoto}" alt="Aperçu" class="w-full h-full object-contain" />`;
+        } catch(err) {
+          showToast("Impossible de lire cette image", "error");
+        }
+      });
+
+      document.getElementById("btn-save-edit-epi")?.addEventListener("click", () => {
+        const newName = (document.getElementById("edit-epi-name")?.value || "").trim();
+        if (!newName) { showToast("Veuillez saisir le nom de l'EPI", "warn"); return; }
+
+        const valType = document.getElementById("edit-epi-val")?.value || "Direct";
+        const pickedFils = [...document.querySelectorAll(".edit-epi-fil-chk:checked")].map(c => c.value);
+        if (!pickedFils.length) { showToast("Sélectionnez au moins une filière autorisée", "warn"); return; }
+
+        const isAll = pickedFils.length === targetFilieres.length;
+        const pickedNames = targetFilieres.filter(f => pickedFils.includes(f.ID_Filiere)).map(f => f.Nom_Filiere);
+        const regleLabel = isAll ? "Toutes filières" : pickedNames.slice(0, 3).join(", ") + (pickedNames.length > 3 ? "..." : "");
+        const motifLabel = valType === "Motif Obligatoire" ? "Obligatoire" : "Non";
+
+        SEED_DATA.epis.forEach(e => {
+          if (e.ID_EPI === idEpi) {
+            e.Nom_EPI = newName;
+            e.Regle_Filiere = regleLabel;
+            e.Motif_Obligatoire = motifLabel;
+          }
+        });
+        state.stock.forEach(s => {
+          if (s.ID_EPI === idEpi) {
+            s.Nom_EPI = newName;
+            s.Regle_Filiere = regleLabel;
+            s.Motif_Obligatoire = motifLabel;
+          }
+        });
+
+        const updatedRules = SEED_DATA.filieres.map((f, idx) => {
+          const isSstFil = f.ID_Filiere === "FIL-17";
+          const allowed = isSstFil || pickedFils.includes(f.ID_Filiere);
+          const prevRule = existingRules.find(r => r.ID_Filiere === f.ID_Filiere);
+          return {
+            ID_Regle: prevRule ? prevRule.ID_Regle : `REG-E-${idEpi}-${idx + 1}`,
+            ID_EPI: idEpi,
+            Nom_EPI: newName,
+            ID_Filiere: f.ID_Filiere,
+            Nom_Filiere: f.Nom_Filiere,
+            Autorise: allowed ? "Oui" : "Non",
+            Motif_Requis: (!isSstFil && allowed && valType === "Motif Obligatoire") ? "Obligatoire" : "Non",
+            Type_Validation: isSstFil ? "Direct" : (allowed ? valType : "Non autorisé (Masqué)"),
+            Frequence_Max_Mois: prevRule ? (prevRule.Frequence_Max_Mois || 0) : 0
+          };
+        });
+        SEED_DATA.rules = SEED_DATA.rules.filter(r => r.ID_EPI !== idEpi);
+        SEED_DATA.rules.push(...updatedRules);
+
+        if (uploadedPhoto) {
+          EPI_PHOTOS[idEpi] = uploadedPhoto;
+          try {
+            const curPhotos = JSON.parse(localStorage.getItem("imacab_epi_custom_photos_v1") || "{}");
+            curPhotos[idEpi] = uploadedPhoto;
+            localStorage.setItem("imacab_epi_custom_photos_v1", JSON.stringify(curPhotos));
+          } catch(e) {}
+        }
+
+        try {
+          const editedMap = JSON.parse(localStorage.getItem("imacab_epi_edited_epis_v1") || "{}");
+          editedMap[idEpi] = { Nom_EPI: newName, Regle_Filiere: regleLabel, Motif_Obligatoire: motifLabel };
+          localStorage.setItem("imacab_epi_edited_epis_v1", JSON.stringify(editedMap));
+
+          const editedRulesMap = JSON.parse(localStorage.getItem("imacab_epi_edited_rules_v1") || "{}");
+          editedRulesMap[idEpi] = updatedRules;
+          localStorage.setItem("imacab_epi_edited_rules_v1", JSON.stringify(editedRulesMap));
+
+          const curEpis = JSON.parse(localStorage.getItem("imacab_epi_custom_epis_v1") || "[]");
+          if (Array.isArray(curEpis) && curEpis.length) {
+            let changed = false;
+            curEpis.forEach(ce => {
+              if (ce && ce.ID_EPI === idEpi) {
+                ce.Nom_EPI = newName;
+                ce.Regle_Filiere = regleLabel;
+                ce.Motif_Obligatoire = motifLabel;
+                changed = true;
+              }
+            });
+            if (changed) localStorage.setItem("imacab_epi_custom_epis_v1", JSON.stringify(curEpis));
+          }
+
+          localStorage.setItem("imacab_epi_stock_v1", JSON.stringify(state.stock));
+        } catch(e) {}
+
+        updateEpiCountBadges();
+        renderStockPage();
+        renderEpiGrid();
+        syncFilterValueControl();
+        if (state.activeTab === "epi-detail" && selectedDetailEpi === idEpi) renderEpiDetail();
+        closeModal();
+        showToast(`EPI modifié : ${newName}`, "success");
+      });
+    }
+
+    function confirmDeleteEpi(idEpi) {
+      if (!isSstAdmin()) return;
+      const epi = state.stock.find(s => s.ID_EPI === idEpi) || SEED_DATA.epis.find(e => e.ID_EPI === idEpi);
+      if (!epi) return;
+      const backdrop = document.getElementById("modal-backdrop");
+      const card = document.getElementById("modal-card");
+      if (!backdrop || !card) return;
+
+      card.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-[#C8102E]">Confirmer la suppression</h3>
+            <button type="button" id="btn-close-del-epi" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+          </div>
+          <p class="text-xs text-slate-700 leading-relaxed">
+            Voulez-vous vraiment supprimer <strong>${escapeHtmlAttr(epi.Nom_EPI)}</strong> ? Il ne sera plus disponible dans le stock ni dans la distribution.
+          </p>
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" id="btn-cancel-del-epi" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-bold hover:bg-slate-50">Annuler</button>
+            <button type="button" id="btn-confirm-del-epi" class="px-5 py-2 rounded-xl bg-[#C8102E] hover:bg-red-800 text-white text-xs font-bold shadow-xs">Supprimer</button>
+          </div>
+        </div>
+      `;
+
+      backdrop.classList.remove("hidden");
+      document.getElementById("btn-close-del-epi")?.addEventListener("click", closeModal);
+      document.getElementById("btn-cancel-del-epi")?.addEventListener("click", closeModal);
+      document.getElementById("btn-confirm-del-epi")?.addEventListener("click", () => deleteEpiById(idEpi));
+    }
+
+    function deleteEpiById(idEpi) {
+      if (!isSstAdmin()) return;
+      const epi = state.stock.find(s => s.ID_EPI === idEpi) || SEED_DATA.epis.find(e => e.ID_EPI === idEpi);
+      const nom = epi ? epi.Nom_EPI : idEpi;
+
+      SEED_DATA.epis = SEED_DATA.epis.filter(e => e.ID_EPI !== idEpi);
+      SEED_DATA.rules = SEED_DATA.rules.filter(r => r.ID_EPI !== idEpi);
+      state.stock = state.stock.filter(s => s.ID_EPI !== idEpi);
+      state.basket = state.basket.filter(b => b.id_epi !== idEpi);
+
+      try {
+        const deletedIds = new Set(JSON.parse(localStorage.getItem("imacab_epi_deleted_epis_v1") || "[]"));
+        deletedIds.add(idEpi);
+        localStorage.setItem("imacab_epi_deleted_epis_v1", JSON.stringify([...deletedIds]));
+
+        const curEpis = JSON.parse(localStorage.getItem("imacab_epi_custom_epis_v1") || "[]");
+        if (Array.isArray(curEpis) && curEpis.length) {
+          localStorage.setItem("imacab_epi_custom_epis_v1", JSON.stringify(curEpis.filter(ce => ce && ce.ID_EPI !== idEpi)));
+        }
+
+        const curRules = JSON.parse(localStorage.getItem("imacab_epi_custom_rules_v1") || "[]");
+        if (Array.isArray(curRules) && curRules.length) {
+          localStorage.setItem("imacab_epi_custom_rules_v1", JSON.stringify(curRules.filter(cr => cr && cr.ID_EPI !== idEpi)));
+        }
+
+        const editedMap = JSON.parse(localStorage.getItem("imacab_epi_edited_epis_v1") || "{}");
+        if (editedMap && editedMap[idEpi]) {
+          delete editedMap[idEpi];
+          localStorage.setItem("imacab_epi_edited_epis_v1", JSON.stringify(editedMap));
+        }
+
+        const curPhotos = JSON.parse(localStorage.getItem("imacab_epi_custom_photos_v1") || "{}");
+        if (curPhotos && curPhotos[idEpi]) {
+          delete curPhotos[idEpi];
+          localStorage.setItem("imacab_epi_custom_photos_v1", JSON.stringify(curPhotos));
+        }
+
+        localStorage.setItem("imacab_epi_stock_v1", JSON.stringify(state.stock));
+      } catch(e) {}
+
+      updateEpiCountBadges();
+      renderStockPage();
+      renderEpiGrid();
+      renderBasket();
+      syncFilterValueControl();
+      closeModal();
+      if (state.activeTab === "epi-detail" && selectedDetailEpi === idEpi) {
+        selectedDetailEpi = null;
+        switchTab("stock");
+      }
+      showToast(`EPI supprimé : ${nom}`, "success");
+    }
+
     function openNewEpiModal() {
+      if (!isSstAdmin()) return;
       const backdrop = document.getElementById("modal-backdrop");
       const card = document.getElementById("modal-card");
       if (!backdrop || !card) return;
@@ -2683,10 +3189,10 @@
                 Toutes les filières
               </label>
             </div>
-            <div id="new-epi-fil-box" class="hidden grid grid-cols-2 gap-1.5 max-h-32 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <div id="new-epi-fil-box" class="grid grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200">
               ${targetFilieres.map(f => `
                 <label class="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-700 cursor-pointer">
-                  <input type="checkbox" value="${f.ID_Filiere}" class="new-epi-fil-chk rounded border-slate-300" />
+                  <input type="checkbox" value="${f.ID_Filiere}" checked class="new-epi-fil-chk rounded border-slate-300" />
                   <span class="truncate">${f.Nom_Filiere}</span>
                 </label>
               `).join("")}
@@ -2709,9 +3215,15 @@
         if (customInp) customInp.classList.toggle("hidden", ev.target.value !== "__autre__");
       });
 
-      document.getElementById("new-epi-all-fil")?.addEventListener("change", ev => {
-        const box = document.getElementById("new-epi-fil-box");
-        if (box) box.classList.toggle("hidden", ev.target.checked);
+      const newAllFil = document.getElementById("new-epi-all-fil");
+      const newFilChks = [...document.querySelectorAll(".new-epi-fil-chk")];
+      newAllFil?.addEventListener("change", ev => {
+        newFilChks.forEach(c => { c.checked = ev.target.checked; });
+      });
+      newFilChks.forEach(c => {
+        c.addEventListener("change", () => {
+          if (newAllFil) newAllFil.checked = newFilChks.every(x => x.checked);
+        });
       });
 
       document.getElementById("new-epi-photo")?.addEventListener("change", async ev => {
@@ -2738,10 +3250,8 @@
         const initQty = Math.max(0, Number(document.getElementById("new-epi-init")?.value || 0));
         const minQty = Math.max(0, Number(document.getElementById("new-epi-min")?.value || 0));
         const valType = document.getElementById("new-epi-val")?.value || "Direct";
-        const allFil = document.getElementById("new-epi-all-fil")?.checked;
-        const pickedFils = allFil
-          ? targetFilieres.map(f => f.ID_Filiere)
-          : [...document.querySelectorAll(".new-epi-fil-chk:checked")].map(c => c.value);
+        const pickedFils = [...document.querySelectorAll(".new-epi-fil-chk:checked")].map(c => c.value);
+        const allFil = pickedFils.length === targetFilieres.length;
 
         if (!pickedFils.length) { showToast("Sélectionnez au moins une filière", "warn"); return; }
 
@@ -2819,6 +3329,8 @@
     }
 
     document.getElementById("btn-new-epi")?.addEventListener("click", openNewEpiModal);
+    document.getElementById("btn-det-edit-epi")?.addEventListener("click", () => { if (selectedDetailEpi) openEditEpiModal(selectedDetailEpi); });
+    document.getElementById("btn-det-delete-epi")?.addEventListener("click", () => { if (selectedDetailEpi) confirmDeleteEpi(selectedDetailEpi); });
 
     function getWebhookUrl() {
       try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim(); } catch(e) { return ""; }
@@ -2844,6 +3356,7 @@
     }
 
     function openSyncConfigModal() {
+      if (!isSstAdmin()) return;
       const backdrop = document.getElementById("modal-backdrop");
       const card = document.getElementById("modal-card");
       if (!backdrop || !card) return;
@@ -2909,8 +3422,6 @@
     document.getElementById("btn-sync-onedrive")?.addEventListener("click", openSyncConfigModal);
 
     updateEpiCountBadges();
-
-    }
 
     function renderGlobalStockLog() {
       const cntEl = document.getElementById("global-stocklog-count");
@@ -3269,6 +3780,7 @@
     }
 
     function renderEpiDetail() {
+      if (!isSstAdmin()) return;
       if (!selectedDetailEpi) return;
       const epi = state.stock.find(s => s.ID_EPI === selectedDetailEpi);
       if (!epi) return;
@@ -3702,22 +4214,23 @@
         state.suivi.forEach(r => { if (r.Num_Bon === numBon && r.SST_Vu === false) { r.SST_Vu = true; changed = true; } });
         if (changed) { saveSuiviStorage(); renderSstNewBonsBanner(); }
       }
-      const rows = state.suivi.filter(r => r.Num_Bon === numBon && r.Impression_Autorisee === "Oui");
+      const rows = state.suivi.filter(r => r.Num_Bon === numBon && r.Impression_Autorisee === "Oui" && (isSst || (state.currentChef && r.ID_Chef === state.currentChef.ID_Chef)));
       if (!rows.length) {
         showToast("Ce bon est bloqué en attente d'approbation SST.", "warn");
         return;
       }
+      _currentPrintBonNum = numBon;
       const head = rows[0];
       // STRICT RULE: Motif is ONLY displayed on the A4 Bon for Approuvé SST items!
       const hasSstApproved = false;
 
       document.getElementById("print-sheet").innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b-2 border-[#0F294A] pb-4 mb-4">
-          <div class="flex items-center gap-4 min-w-0">
-            <img src="${SEED_DATA.logo}" alt="IMACAB" class="h-24 sm:h-28 w-auto object-contain shrink-0" />
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${SEED_DATA.logo}" alt="IMACAB" class="h-14 sm:h-24 w-auto max-w-[115px] sm:max-w-none object-contain shrink-0" />
             <div class="min-w-0">
-              <div class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase">Système de Management SST — Suivi EPI</div>
-              <h2 class="text-base sm:text-xl font-extrabold text-[#0F294A] leading-tight">DISTRIBUTION DES EPI - IMACAB</h2>
+              <div class="text-[9px] sm:text-xs font-bold text-slate-500 uppercase break-words">Système de Management SST — Suivi EPI</div>
+              <h2 class="text-sm sm:text-xl font-extrabold text-[#0F294A] leading-tight break-words">DISTRIBUTION DES EPI - IMACAB</h2>
             </div>
           </div>
           <div class="border-2 border-[#0F294A] rounded-lg px-3 py-1.5 sm:px-4 sm:py-2 self-start sm:self-auto shrink-0 text-left sm:text-right bg-slate-50">
@@ -3778,9 +4291,51 @@
       switchTab("print");
     }
 
-    document.getElementById("btn-do-print").addEventListener("click", () => window.print());
+    let _currentPrintBonNum = "";
+    function downloadCurrentBonA4() {
+      const sheet = document.getElementById("print-sheet");
+      if (!sheet || !sheet.innerHTML.trim()) {
+        showToast("Aucun bon sélectionné.", "warn");
+        return;
+      }
+      const bonTitle = (_currentPrintBonNum || "Bon_EPI_IMACAB").replace(/[^a-zA-Z0-9_-]/g, "_");
+      const standaloneHtml = `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${bonTitle}</title><script src="https://cdn.tailwindcss.com"><\/script><style>@page{size:A4;margin:10mm;}body{font-family:Arial,sans-serif;background:#fff;padding:16px;}</style></head><body><div class="max-w-4xl mx-auto p-6 rounded-xl border-2 border-[#0F294A]">${sheet.innerHTML}</div><script>window.onload=function(){setTimeout(function(){try{window.print();}catch(e){}},400);};<\/script></body></html>`;
+      const blob = new Blob([standaloneHtml], { type: "text/html;charset=utf-8" });
+      const fileName = `${bonTitle}.html`;
+      if (navigator.share && navigator.canShare) {
+        try {
+          const file = new File([blob], fileName, { type: "text/html" });
+          if (navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: bonTitle }).catch(() => {});
+            return;
+          }
+        } catch (e) {}
+      }
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast("Bon A4 téléchargé (ouvrez-le dans Chrome/Navigateur pour imprimer ou sauver en PDF).", "success");
+    }
+    document.getElementById("btn-download-bon-a4")?.addEventListener("click", downloadCurrentBonA4);
+    document.getElementById("btn-do-print").addEventListener("click", () => {
+      try {
+        window.print();
+        const isWebView = /wv|Android.*Version\/[0-9]|; wv\)/i.test(navigator.userAgent || "");
+        if (isWebView) {
+          showToast("Si l'impression ne démarre pas dans cette fenêtre, cliquez sur 'Télécharger Bon A4'.", "info");
+        }
+      } catch (e) {
+        downloadCurrentBonA4();
+      }
+    });
 
     document.getElementById("btn-export-csv").addEventListener("click", () => {
+      if (!isSstAdmin()) { showToast("Accès réservé au Service SST.", "error"); return; }
       const cols = ["ID_Ligne","Num_Bon","Date_Heure","Shift","ID_Chef","Nom_Chef","ID_Filiere","Nom_Filiere","Matricule_Saisi","Nom_Operateur_Saisi","Machine","ID_EPI","Type_EPI","Qte","Motif","Detail_Motif","Statut_Validation","Valide_Par_SST","Impression_Autorisee","Statut_Bon"];
       const lines = [cols.join(";")].concat(state.suivi.map(r => cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(";")));
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
@@ -3794,13 +4349,6 @@
     });
 
     applyLang();
-  </script>
-  <script>
-    if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
-      });
-    }
   </script>
 </body>
 </html>
