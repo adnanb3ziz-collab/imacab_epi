@@ -2256,6 +2256,7 @@
             Valide_Par_SST: isBlocked ? "" : "Système",
             Impression_Autorisee: isBlocked ? "Non" : "Oui",
             Statut_Bon: isBlocked ? "Bloqué (Attente SST)" : "Prêt à imprimer",
+            Type_Beneficiaire: (b.is_st || String(b.matricule || "").startsWith("ST")) ? "Sous-traitant" : "Interne",
             SST_Vu: false
           });
         });
