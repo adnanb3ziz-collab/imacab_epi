@@ -340,10 +340,10 @@
               <div id="sst-kpi-epis" class="text-xl font-extrabold text-[#1565C0]">0</div>
               <div class="text-[11px] font-semibold text-slate-600">EPI distribués</div>
             </div>
-            <div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3">
+            <button id="btn-home-kpi-low" type="button" class="rounded-2xl bg-emerald-50/70 border border-emerald-200 hover:bg-emerald-100/70 p-3 transition cursor-pointer text-center active:scale-[0.98]">
               <div id="sst-kpi-low" class="text-xl font-extrabold text-emerald-700">0</div>
               <div class="text-[11px] font-semibold text-slate-600">Alertes stock</div>
-            </div>
+            </button>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left">
@@ -628,7 +628,7 @@
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h3 class="text-sm font-bold text-[#0F294A]">Journal détaillé de cet EPI</h3>
-              <span id="epi-det-count" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1565C0] text-xs font-bold">0</span>
+              <span id="epi-det-count" class="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1565C0] text-xs font-bold whitespace-nowrap">0 Bon (0 EPI)</span>
             </div>
             <button id="btn-det-reset" type="button" class="px-3 py-1 rounded-full border border-slate-200 hover:bg-slate-50 text-slate-600 text-[11px] font-semibold transition">
               Réinitialiser
@@ -2309,15 +2309,25 @@
     }
 
     let stockFilterMode = "all";
+    function setStockFilterMode(mode) {
+      stockFilterMode = mode || "all";
+      document.querySelectorAll(".stock-flt-btn").forEach(b => {
+        const active = b.dataset.stockFlt === stockFilterMode;
+        b.className = `stock-flt-btn px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-[#1565C0] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
+      });
+    }
     document.querySelectorAll(".stock-flt-btn").forEach(btn => {
       btn.addEventListener("click", () => {
-        stockFilterMode = btn.dataset.stockFlt || "all";
-        document.querySelectorAll(".stock-flt-btn").forEach(b => {
-          const active = b.dataset.stockFlt === stockFilterMode;
-          b.className = `stock-flt-btn px-3 py-1.5 rounded-full text-xs font-bold transition ${active ? 'bg-[#1565C0] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`;
-        });
+        setStockFilterMode(btn.dataset.stockFlt || "all");
         renderStockPage();
       });
+    });
+    document.getElementById("btn-home-kpi-low")?.addEventListener("click", () => {
+      if (!isSstAdmin()) return;
+      const inp = document.getElementById("inp-stock-search");
+      if (inp) inp.value = "";
+      setStockFilterMode("low");
+      switchTab("stock");
     });
     document.getElementById("inp-stock-search")?.addEventListener("input", renderStockPage);
 
@@ -2338,9 +2348,13 @@
 
       if (kBons) kBons.textContent = String(uniqueBons);
       if (kEpis) kEpis.textContent = String(totalEpis);
+      const kLowBtn = document.getElementById("btn-home-kpi-low");
       if (kLow) {
         kLow.textContent = String(lowCount);
         kLow.className = `text-xl font-extrabold ${lowCount > 0 ? 'text-[#C8102E]' : 'text-emerald-700'}`;
+      }
+      if (kLowBtn) {
+        kLowBtn.className = `rounded-2xl p-3 transition cursor-pointer text-center active:scale-[0.98] border ${lowCount > 0 ? 'bg-red-50/80 border-red-200 hover:bg-red-100/80' : 'bg-emerald-50/70 border-emerald-200 hover:bg-emerald-100/70'}`;
       }
       if (sBadge) sBadge.textContent = `${state.suivi.length} lignes`;
       if (uBtn) {
@@ -4128,10 +4142,14 @@
         return true;
       });
 
-      document.getElementById("epi-det-count").textContent = String(tableRows.length);
+      const distinctDetBons = new Set(tableRows.map(r => r.Num_Bon)).size;
+      document.getElementById("epi-det-count").textContent = `${distinctDetBons} ${distinctDetBons > 1 ? 'Bons' : 'Bon'} (${tableRows.length} EPI)`;
       const tb = document.getElementById("epi-det-tbody");
-      tb.innerHTML = tableRows.map(r => `
-        <tr class="hover:bg-slate-50">
+      tb.innerHTML = tableRows.map((r, idx) => {
+        const nextRow = tableRows[idx + 1];
+        const isBonEnd = nextRow && nextRow.Num_Bon !== r.Num_Bon;
+        return `
+        <tr class="hover:bg-slate-50 ${isBonEnd ? 'bon-end' : ''}">
           <td class="p-2.5 font-mono text-slate-600 whitespace-nowrap">${r.Date_Heure}</td>
           <td class="p-2.5 font-semibold text-[#0F294A] whitespace-nowrap">${r.Num_Bon}</td>
           <td class="p-2.5">${r.Nom_Filiere}</td>
@@ -4144,7 +4162,8 @@
             ${r.Impression_Autorisee === "Oui" ? `<button type="button" data-print-bon="${r.Num_Bon}" class="open-epi-bon px-2.5 py-1 rounded-lg bg-[#0F294A] text-white text-[11px] font-bold">Bon A4</button>` : '—'}
           </td>
         </tr>
-      `).join("") || `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Aucune sortie enregistrée pour cet EPI.</td></tr>`;
+      `;
+      }).join("") || `<tr><td colspan="9" class="p-6 text-center text-xs text-slate-400">Aucune sortie enregistrée pour cet EPI.</td></tr>`;
 
       tb.querySelectorAll(".open-epi-bon").forEach(b => {
         b.addEventListener("click", () => openPrintBon(b.dataset.printBon));
