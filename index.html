@@ -2214,7 +2214,7 @@
       if (submitBtn) submitBtn.disabled = true;
 
       try {
-        const bonNum = `EPI-2026-${state.nextBonNum++}`;
+        const bonNum = `EPI-${new Date().getFullYear()}-${state.nextBonNum++}`;
         const nowStr = new Date().toISOString().slice(0, 16).replace("T", " ");
         const shift = document.getElementById("sel-shift").value;
         const anyBlocked = state.basket.some(b => b.needs_sst);
@@ -4979,6 +4979,15 @@
                 <button type="button" id="cb-run-get-now" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Synchroniser depuis Excel (GET)</button>
               </div>
             </div>
+            <div class="rounded-xl bg-rose-50/70 border border-rose-200 p-3.5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-extrabold text-[#C8102E]">Mise en Production — Remise à zéro des données de test</div>
+                  <div class="text-[11px] text-slate-600">Efface les bons de test (${state.suivi.length} lignes), remet le N° Bon à 1 et restaure le stock initial (protégé par Code PIN Admin).</div>
+                </div>
+                <button type="button" id="cb-open-prod-reset" class="px-3.5 py-2 rounded-xl bg-[#C8102E] hover:bg-red-700 text-white text-xs font-bold shrink-0">Remise à zéro (PIN)</button>
+              </div>
+            </div>
           </div>
         `;
         document.getElementById("cb-save-settings")?.addEventListener("click", () => {
@@ -5014,6 +5023,86 @@
           } catch(e) {}
           await syncFromPowerAutomateGet(false);
           renderCommandBoxView();
+        });
+        document.getElementById("cb-open-prod-reset")?.addEventListener("click", () => {
+          if (!isSstAdmin()) return;
+          openModal(`
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-[#C8102E]">Remise à zéro (Mise en Production)</h3>
+                <button type="button" id="pr-close" class="text-slate-400 hover:text-slate-700 font-bold text-sm">✕</button>
+              </div>
+              <div class="rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-slate-700 space-y-1">
+                <div>• Le journal <strong>T_Suivi_EPI</strong> sera vidé (<strong>0 bons</strong>).</div>
+                <div>• Le compteur <strong>N° Bon</strong> repartira à <strong>1</strong> (<code>EPI-${new Date().getFullYear()}-1</code>).</div>
+                <div>• Le <strong>Stock Actuel</strong> reviendra au Stock Initial et le journal des mouvements sera vidé.</div>
+              </div>
+              <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="pr-wipe-refs" type="checkbox" class="mt-0.5 rounded border-slate-300 text-[#C8102E]" />
+                <span>Réinitialiser aussi les référentiels personnalisés (Chefs, Filières, Machines, Règles, Sous-traitants) aux valeurs d'origine.</span>
+              </label>
+              <div>
+                <label class="block text-xs font-bold text-[#0F294A] mb-1">Entrez votre Code PIN Admin SST pour confirmer *</label>
+                <input id="pr-pin" type="password" inputmode="numeric" placeholder="Code PIN Admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
+              </div>
+              <div id="pr-err" class="hidden text-xs font-bold text-[#C8102E]"></div>
+              <div class="flex gap-2 pt-1">
+                <button type="button" id="pr-cancel" class="flex-1 py-2.5 rounded-xl border border-slate-300 text-slate-700 text-xs font-bold">Annuler</button>
+                <button type="button" id="pr-confirm" class="flex-1 py-2.5 rounded-xl bg-[#C8102E] hover:bg-red-700 text-white text-xs font-bold">Confirmer la remise à zéro</button>
+              </div>
+            </div>
+          `);
+          document.getElementById("pr-close")?.addEventListener("click", closeModal);
+          document.getElementById("pr-cancel")?.addEventListener("click", closeModal);
+          document.getElementById("pr-confirm")?.addEventListener("click", () => {
+            const enteredPin = (document.getElementById("pr-pin")?.value || "").trim();
+            const errEl = document.getElementById("pr-err");
+            const expectedPin = String(state.currentChef?.Code_PIN || "").trim();
+            if (!enteredPin || enteredPin !== expectedPin) {
+              if (errEl) { errEl.textContent = "Code PIN incorrect. Opération annulée."; errEl.classList.remove("hidden"); }
+              return;
+            }
+            const wipeRefs = Boolean(document.getElementById("pr-wipe-refs")?.checked);
+            state.suivi = [];
+            state.stockLog = [];
+            state.pinRequests = [];
+            state.basket = [];
+            state.nextBonNum = 1;
+            state.lastPrintBon = null;
+            state.stock.forEach(s => {
+              const initVal = Number(s.Stock_Initial || 0);
+              s.Entrees_Stock = 0;
+              s["Sorties_Auto [Auto]"] = 0;
+              s.Stock_Actuel = initVal;
+              s["Stock_Actuel [Auto]"] = initVal;
+            });
+            try {
+              localStorage.setItem("imacab_epi_suivi_v1", "[]");
+              localStorage.setItem("imacab_epi_stock_v1", JSON.stringify(state.stock));
+              localStorage.setItem("imacab_epi_stock_log_v1", "[]");
+              localStorage.setItem("imacab_epi_pin_requests_v1", "[]");
+              localStorage.setItem("imacab_epi_bonnum_v1", "1");
+              localStorage.removeItem("imacab_epi_sync_queue_v1");
+              if (wipeRefs) {
+                [
+                  "imacab_epi_custom_chefs_v2", "imacab_epi_deleted_chefs_v1",
+                  "imacab_epi_custom_filieres_v1", "imacab_epi_deleted_filieres_v1",
+                  "imacab_epi_custom_machines_v1", "imacab_epi_deleted_machines_v1",
+                  "imacab_epi_custom_rules_v1", "imacab_epi_custom_st_v1",
+                  "imacab_epi_custom_motifs_v1", "imacab_epi_deleted_motifs_v1",
+                  "imacab_epi_zone_policies_v1", "imacab_epi_custom_epis_v1"
+                ].forEach(k => localStorage.removeItem(k));
+              }
+            } catch(e) {}
+            closeModal();
+            updateEpiCountBadges();
+            updateSstBadge();
+            renderSstHome();
+            renderHistory();
+            renderStockPage();
+            renderCommandBoxView();
+            showToast("Remise à zéro effectuée ! Compteur N° Bon remis à 1.", "success");
+          });
         });
       }
     }
