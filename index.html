@@ -2190,7 +2190,7 @@
     });
 
     function _getEpiWebhookUrl() {
-      try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim(); } catch(e) { return ""; }
+      try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim() || "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/7788b5e7f7564d198f59ff5bbbb560c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ovfGn-cf_DrVOzKXauXDz3xrOiX3qJ-YH7weLzZkRwI"; } catch(e) { return "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/7788b5e7f7564d198f59ff5bbbb560c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ovfGn-cf_DrVOzKXauXDz3xrOiX3qJ-YH7weLzZkRwI"; }
     }
     async function _safePushEpi(eventType, payload) {
       const url = _getEpiWebhookUrl();
@@ -3852,7 +3852,7 @@
     document.getElementById("btn-det-delete-epi")?.addEventListener("click", () => { if (selectedDetailEpi) confirmDeleteEpi(selectedDetailEpi); });
 
     function getWebhookUrl() {
-      try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim(); } catch(e) { return ""; }
+      try { return (localStorage.getItem("imacab_epi_webhook_url_v1") || "").trim() || "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/7788b5e7f7564d198f59ff5bbbb560c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ovfGn-cf_DrVOzKXauXDz3xrOiX3qJ-YH7weLzZkRwI"; } catch(e) { return "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/07/workflows/7788b5e7f7564d198f59ff5bbbb560c8/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ovfGn-cf_DrVOzKXauXDz3xrOiX3qJ-YH7weLzZkRwI"; }
     }
 
     function getSyncQueue() {
@@ -4080,7 +4080,7 @@
     syncSousTraitantSelect();
 
     function getGetWebhookUrl() {
-      try { return (localStorage.getItem("imacab_epi_get_url_v1") || "").trim(); } catch(e) { return ""; }
+      try { return (localStorage.getItem("imacab_epi_get_url_v1") || "").trim() || "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/31/workflows/e65243c2b7a84e4ea4cd781faa9ed4ed/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ePT1285e99JsW3F8JxUtzjD9MNZbNYOg55DDvt2hCXc"; } catch(e) { return "https://default184ec76ec07c44839e948ec69e6418.3c.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/31/workflows/e65243c2b7a84e4ea4cd781faa9ed4ed/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=ePT1285e99JsW3F8JxUtzjD9MNZbNYOg55DDvt2hCXc"; }
     }
 
     async function syncFromPowerAutomateGet(silent = false) {
