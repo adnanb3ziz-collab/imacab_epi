@@ -79,12 +79,12 @@
   <div id="toast-box" class="no-print fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-md px-4 pointer-events-none"></div>
 
   <!-- Modal Container -->
-  <div id="modal-backdrop" class="no-print hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div id="modal-card" class="bg-white rounded-2xl max-w-lg w-full p-6 card-shadow border border-slate-200"></div>
+  <div id="modal-backdrop" class="no-print hidden fixed inset-0 z-40 bg-slate-900/50 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-card" class="bg-white rounded-2xl max-w-lg w-full p-6 card-shadow border border-slate-200 max-h-[90vh] overflow-y-auto my-auto"></div>
   </div>
 
   <!-- Confirmation Overlay (z-50, works above pages and modals) -->
-  <div id="confirm-backdrop" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="confirm-backdrop" class="no-print hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-start sm:items-center justify-center p-4 overflow-y-auto">
     <div id="confirm-card" class="bg-white rounded-2xl max-w-sm w-full p-5 card-shadow border border-slate-200 space-y-4">
       <h3 id="confirm-title" class="text-base font-extrabold text-[#0F294A]">Confirmer</h3>
       <p id="confirm-msg" class="text-xs sm:text-sm text-slate-600 leading-relaxed"></p>
@@ -1086,8 +1086,11 @@
       setTimeout(() => el.remove(), 3500);
     }
 
-    function openModal(html) {
-      document.getElementById("modal-card").innerHTML = html;
+    function openModal(html, maxWidth = "max-w-lg") {
+      const card = document.getElementById("modal-card");
+      card.className = `bg-white rounded-2xl ${maxWidth} w-full p-5 sm:p-6 card-shadow border border-slate-200 max-h-[90vh] overflow-y-auto my-auto`;
+      card.innerHTML = html;
+      card.scrollTop = 0;
       document.getElementById("modal-backdrop").classList.remove("hidden");
     }
     function closeModal() {
@@ -2975,7 +2978,7 @@
 
           <div id="cm-list" class="max-h-[46vh] overflow-y-auto space-y-2 pr-1"></div>
         </div>
-      `);
+      `, "max-w-3xl");
 
       const formWrap = document.getElementById("cm-form-wrap");
       const formTitle = document.getElementById("cm-form-title");
@@ -3055,6 +3058,8 @@
       function openChefForm(chefObj) {
         errEl.classList.add("hidden");
         formWrap.classList.remove("hidden");
+        const mc = document.getElementById("modal-card");
+        if (mc) mc.scrollTop = 0;
         if (chefObj) {
           editingMode = true;
           originalEditingId = chefObj.ID_Chef;
@@ -3169,7 +3174,8 @@
         const pinVal = inpPin.value.trim();
         const actifVal = selActif.value;
 
-        if (!idVal || !nomVal || !pinVal) {
+        const prevChefForPin = editingMode ? SEED_DATA.chefs.find(c => String(c.ID_Chef || "").toUpperCase() === (originalEditingId || idVal).toUpperCase()) : null;
+        if (!idVal || !nomVal || (!pinVal && !(prevChefForPin && prevChefForPin.Code_PIN_Hash))) {
           errEl.textContent = "ID Chef, Nom et Code PIN sont obligatoires.";
           errEl.classList.remove("hidden");
           return;
@@ -3193,7 +3199,8 @@
         const chefRecord = {
           ID_Chef: idVal,
           Nom_Chef: nomVal,
-          Code_PIN: pinVal,
+          Code_PIN: pinVal || (prevChefForPin ? (prevChefForPin.Code_PIN || "") : ""),
+          Code_PIN_Hash: pinVal ? sha256Hex(IMACAB_PIN_SALT + pinVal) : (prevChefForPin ? prevChefForPin.Code_PIN_Hash : ""),
           ID_Filiere: filId,
           Nom_Filiere: filObj ? filObj.Nom_Filiere : "Autre",
           Telephone: telVal,
@@ -5673,7 +5680,7 @@
         if (entry) openStockAdjustModal(entry.idEpi, entry.id);
       }));
       tbEl.querySelectorAll("[data-gsl-del]").forEach(b => b.addEventListener("click", () => {
-        if (confirm("Supprimer ce mouvement et recalculer le stock ?")) deleteStockLogEntry(b.dataset.gslDel);
+        confirmActionModal("Supprimer ce mouvement ?", "Voulez-vous vraiment supprimer ce mouvement et recalculer le stock ?", () => deleteStockLogEntry(b.dataset.gslDel), true);
       }));
     }
 
@@ -6340,9 +6347,7 @@
         });
         logTb.querySelectorAll(".del-stk-log").forEach(btn => {
           btn.addEventListener("click", () => {
-            if (confirm("Supprimer cette entrée et recalculer le stock ?")) {
-              deleteStockLogEntry(btn.dataset.delStk);
-            }
+            confirmActionModal("Supprimer cette entrée ?", "Voulez-vous vraiment supprimer cette entrée et recalculer le stock ?", () => { deleteStockLogEntry(btn.dataset.delStk); if (selectedDetailEpi) renderDetailStockHistory(selectedDetailEpi); }, true);
           });
         });
       }
