@@ -5361,9 +5361,17 @@
                 <div>• Le <strong>Stock Actuel</strong> reviendra au Stock Initial et le journal des mouvements sera vidé.</div>
               </div>
               <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
+                <input id="pr-send-pa" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-[#C8102E]" />
+                <span><strong>Purger aussi Excel OneDrive</strong> via Power Automate (<code>event: "factory_reset"</code> sur T_Suivi_EPI, T_Mouvements_Stock, T_Demandes_PIN).</span>
+              </label>
+              <label class="flex items-start gap-2 text-xs text-slate-700 cursor-pointer">
                 <input id="pr-wipe-refs" type="checkbox" class="mt-0.5 rounded border-slate-300 text-[#C8102E]" />
                 <span>Réinitialiser aussi les référentiels personnalisés (Chefs, Filières, Machines, Règles, Sous-traitants) aux valeurs d'origine.</span>
               </label>
+              <div>
+                <label class="block text-xs font-bold text-[#0F294A] mb-1">Tapez le mot <code>RESET</code> pour confirmer *</label>
+                <input id="pr-word" type="text" autocomplete="off" placeholder="RESET" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-extrabold uppercase tracking-wider" />
+              </div>
               <div>
                 <label class="block text-xs font-bold text-[#0F294A] mb-1">Entrez votre Code PIN Admin SST pour confirmer *</label>
                 <input id="pr-pin" type="password" inputmode="numeric" placeholder="Code PIN Admin" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold" />
@@ -5377,13 +5385,19 @@
           `);
           document.getElementById("pr-close")?.addEventListener("click", closeModal);
           document.getElementById("pr-cancel")?.addEventListener("click", closeModal);
-          document.getElementById("pr-confirm")?.addEventListener("click", () => {
+          document.getElementById("pr-confirm")?.addEventListener("click", async () => {
+            const enteredWord = (document.getElementById("pr-word")?.value || "").trim().toUpperCase();
             const enteredPin = (document.getElementById("pr-pin")?.value || "").trim();
             const errEl = document.getElementById("pr-err");
+            if (enteredWord !== "RESET") {
+              if (errEl) { errEl.textContent = "Veuillez taper exactement RESET pour confirmer."; errEl.classList.remove("hidden"); }
+              return;
+            }
             if (!enteredPin || !verifyChefPin(state.currentChef, enteredPin)) {
               if (errEl) { errEl.textContent = "Code PIN incorrect. Opération annulée."; errEl.classList.remove("hidden"); }
               return;
             }
+            const sendPa = Boolean(document.getElementById("pr-send-pa")?.checked);
             const wipeRefs = Boolean(document.getElementById("pr-wipe-refs")?.checked);
             state.suivi = [];
             state.stockLog = [];
@@ -5416,6 +5430,28 @@
                 ].forEach(k => localStorage.removeItem(k));
               }
             } catch(e) {}
+            let paStatusMsg = "";
+            if (sendPa) {
+              const url = getWebhookUrl();
+              if (url) {
+                try {
+                  const res = await fetch(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      event: "factory_reset",
+                      confirm: "RESET",
+                      wipe_refs: wipeRefs,
+                      date: new Date().toISOString().slice(0, 10),
+                      requested_by: (state.currentChef && (state.currentChef.Nom_Chef || state.currentChef.nom)) || "Admin SST"
+                    })
+                  });
+                  paStatusMsg = res.ok ? " + ordre envoyé à Power Automate (Excel OneDrive)." : " (⚠️ Power Automate HTTP " + res.status + ").";
+                } catch (e) {
+                  paStatusMsg = " (⚠️ Erreur réseau/CORS vers Power Automate).";
+                }
+              }
+            }
             closeModal();
             updateEpiCountBadges();
             updateSstBadge();
@@ -5423,7 +5459,7 @@
             renderHistory();
             renderStockPage();
             renderCommandBoxView();
-            showToast("Remise à zéro effectuée ! Compteur N° Bon remis à 1.", "success");
+            showToast("Remise à zéro effectuée ! Compteur N° Bon remis à 1" + paStatusMsg, paStatusMsg.includes("⚠️") ? "error" : "success");
           });
         });
       }

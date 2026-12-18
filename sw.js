@@ -1,4 +1,4 @@
-const CACHE_NAME = 'imacab-epi-v1';
+const CACHE_NAME = 'imacab-epi-pro-v7-reset';
 const ASSETS = [
   './',
   './index.html',
